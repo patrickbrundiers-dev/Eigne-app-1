@@ -31,6 +31,7 @@ import 'package:mydiet_ai/src/data/app_lock_store.dart';
 import 'package:mydiet_ai/src/features/lock/app_lock_page.dart';
 import 'package:mydiet_ai/src/features/lock/lock_gate.dart';
 import 'package:mydiet_ai/src/features/foods/barcode.dart';
+import 'package:mydiet_ai/src/features/fasting/fasting_view.dart';
 import 'package:mydiet_ai/src/features/foods/off_live_section.dart';
 import 'package:mydiet_ai/src/data/display_prefs.dart';
 import 'package:http/http.dart' as http;
@@ -485,6 +486,68 @@ void main() {
     await pumpApp(tester, db);
     final diary = await tester.runAsync(() => db.diaryForDay(todayDayKey()));
     expect(diary!.map((e) => e.foodName), contains('Porridge'));
+    await closeDb(tester, db);
+  });
+
+  for (final size in const [Size(420, 900), Size(1280, 900)]) {
+    testWidgets('Fasten-Tracker: Starten, Phasen, Verlauf, Beenden (${size.width.round()} px)', (tester) async {
+      final sched = NoopReminderScheduler();
+      reminderScheduler = sched;
+      addTearDown(() => reminderScheduler = NoopReminderScheduler());
+      final db = (await tester.runAsync(() => openDb(withProfile: true)))!;
+      await tester.runAsync(() async {
+        final s = DateTime.now().subtract(const Duration(days: 2));
+        await db.addFast(start: s, end: s.add(const Duration(hours: 16)), targetHours: 16);
+      });
+      await pumpApp(tester, db, size: size);
+      await tester.tap(find.text('Essen').last);
+      await pumpApp(tester, db, size: size);
+      await tester.ensureVisible(find.text('Fasten'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fasten'));
+      await tester.pumpAndSettle();
+      await pumpApp(tester, db, size: size);
+      expect(find.text('Fasten-Timer'), findsOneWidget);
+      expect(find.text('Fastenphasen'), findsOneWidget);
+      await tester.tap(find.text('Jetzt starten'));
+      await pumpApp(tester, db, size: size);
+      expect(find.text('Du fastest'), findsOneWidget);
+      expect(find.text('Verdauung · jetzt'), findsOneWidget);
+      expect(sched.fastGoal.last, isNotNull);
+      await tester.ensureVisible(find.text('Fasten beenden'));
+      await tester.tap(find.text('Fasten beenden'));
+      await pumpApp(tester, db, size: size);
+      expect(await tester.runAsync(db.activeFast), isNull);
+      expect(find.text('Du fastest'), findsNothing);
+      expect(sched.fastGoal.last, isNull);
+      // Verlauf: das nachgetragene und das eben beendete Fasten
+      await tester.scrollUntilVisible(
+        find.text('16:00 h von 16 h'),
+        300,
+        scrollable: find.descendant(of: find.byType(FastingView), matching: find.byType(Scrollable)).first,
+      );
+      expect(find.text('16:00 h von 16 h'), findsOneWidget);
+      expect(find.text('0:00 h von 16 h'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await closeDb(tester, db);
+    });
+  }
+
+  testWidgets('Fasten-Kachel öffnet die Fasten-Seite', (tester) async {
+    final db = (await tester.runAsync(() => openDb(withProfile: true)))!;
+    await tester.runAsync(() async {
+      await db.setDashTileVisible('fasting', true);
+      await db.startFast(targetHours: 16, at: DateTime.now().subtract(const Duration(hours: 13)));
+    });
+    await pumpApp(tester, db);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+    await pumpApp(tester, db);
+    expect(find.text('Phase: Mehr Fettverbrennung'), findsOneWidget);
+    await tester.tap(find.text('Intervallfasten'));
+    await pumpApp(tester, db);
+    await tester.pumpAndSettle();
+    expect(find.text('Du fastest'), findsOneWidget);
+    expect(find.text('Mehr Fettverbrennung · jetzt'), findsOneWidget);
     await closeDb(tester, db);
   });
 

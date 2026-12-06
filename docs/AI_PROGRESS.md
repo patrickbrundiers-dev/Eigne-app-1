@@ -5,6 +5,26 @@ Neueste Einträge oben. Jede Sitzung: zuerst diese Datei, [AI_TASK_QUEUE.md](AI_
 weiterarbeiten.
 
 
+## 2026-12-06 – Fasten-Tracker ausgebaut (Aufgabe 4.4)
+
+Thread „Fasten-Tracker in Sattly einbauen“ (Patrick: „Fastenzeit-Tracker wie YAZIO oder FitFast“). Baut auf der
+vorhandenen Kachel und Tabelle `fasting_sessions` auf, **keine Schemaänderung**, keine neue Abhängigkeit.
+- `core/fasting.dart`: Plan 12:12 und eigene Dauer (`customProtocolId`, 1–72 h), `fastingPhases`/`phaseAt`,
+  `checkFastTimes`, `fastsOverlap`, `fastingStats`, `fastHoursByDay`; Rechenwege in BERECHNUNGEN.md.
+- `data/dao/fasting.dart`: `addFast` (nachtragen), `updateFast` (auch Beginn/Ziel des laufenden), Überschneidungen
+  werden abgelehnt, auch beim Start mit früherem Beginn.
+- `data/reminder_scheduler.dart`: `scheduleFastGoal` (eine Benachrichtigung „Fastenziel erreicht“, feste Id
+  `fastGoalNotificationId`); `apply()` löscht nicht mehr alles, sondern lässt diese stehen.
+- `features/fasting/fasting_view.dart`: Seite/Tab „Fasten“ unter Essen (Ring, Phasen, Plan inkl. Hinweis,
+  Statistik mit 7-Tage-Balken, Verlauf mit Bearbeiten/Löschen/Nachtragen). Kachel öffnet die Seite und zeigt die Phase.
+- Einstellungen: `fastingProtocol`, `fastingCustomHours`, `fastingNotify` (Standard an).
+
+Tests: `test/fasting_test.dart` (9), Widget-Tests „Fasten-Tracker …“ (Handy 420 px und PC 1280 px) und
+„Fasten-Kachel öffnet die Fasten-Seite“.
+
+Offen / Ideen: Fastentage-Pläne wie 5:2 (Kalorienziel je Wochentag), feste Fastenzeiten je Wochentag mit
+Erinnerung zum Start, Hinweis beim Eintragen von Essen während eines laufenden Fastens.
+
 ## 2026-11-22 – Gerätetest für die Verschlüsselung (7.2)
 
 `integration_test/app_android_test.dart`: Klartext-DB als Datei anlegen, `prepareEncryptedDatabase` mit echtem

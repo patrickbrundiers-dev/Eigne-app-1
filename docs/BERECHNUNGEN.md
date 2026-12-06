@@ -168,7 +168,26 @@ Die App empfiehlt keine Dosierungen. Sie addiert, was eingetragen ist, und vergl
 
 ## Intervallfasten
 
-Dauer = jetzt − Beginn; verbleibend = Ziel − Dauer; Durchschnitt über abgeschlossene Fastenzeiten.
+Rechenkern `core/fasting.dart`, Tests `test/fasting_test.dart`.
+
+- Dauer = jetzt − Beginn (Beginn = letzte Mahlzeit); verbleibend = Ziel − Dauer, nie unter 0; Fortschritt =
+  Dauer / Ziel, höchstens 100 %. Zielzeit = Beginn + Ziel.
+- Pläne: 12:12, 14:10, 16:8 (Standard), 18:6, 20:4, 23:1, 36 h und eigene Dauer (1–72 h). Essenszeit = 24 h −
+  Fastenzeit. Ein Planwechsel gilt ab dem nächsten Fasten; das Ziel des laufenden Fastens wird beim Start
+  gespeichert und lässt sich nur über „Beginn“ bearbeiten.
+- Fastenphasen nach Stunden seit Beginn: ab 0 h Verdauung, ab 4 h Speicher werden genutzt, ab 12 h mehr
+  Fettverbrennung, ab 18 h Ketonkörper steigen, ab 24 h lange Fastenzeit. Das sind grobe Anhaltspunkte aus der
+  Ernährungsphysiologie, die App sagt das auch so; der tatsächliche Zeitpunkt hängt von Mahlzeit, Bewegung und
+  Stoffwechsel ab. Keine Heilsversprechen, keine Aussagen zu Autophagie o. Ä.
+- Statistik „Letzte 30 Tage“: nur abgeschlossene Fastenzeiten, deren Ende in den letzten 30 Kalendertagen
+  (heute eingeschlossen) liegt. Anzahl, Ø Dauer = Summe / Anzahl, längste, „Im Ziel“ = Anteil mit
+  Dauer ≥ eigenem Ziel. Ein laufendes Fasten zählt erst nach dem Beenden.
+- Balken „Stunden je Tag“ (7 Tage): jede Fastenzeit zählt ganz für den Tag, an dem sie endete (20:00 bis 12:00
+  gehört also zum zweiten Tag); mehrere am selben Tag werden addiert.
+- Prüfungen (Datenbank): Beginn und Ende nicht in der Zukunft (1 min Spielraum), Ende nach Beginn, höchstens
+  7 Tage, Ziel 1–72 h, nie zwei laufende und keine Überschneidung mit einer anderen Fastenzeit (Ende = Beginn
+  der nächsten ist erlaubt).
+- Bewusst keine Serien („Streaks“) und keine Punkte (D-12).
 
 ## Aktivität
 

@@ -13,7 +13,14 @@ abstract class ReminderScheduler {
 
   /// Replaces all scheduled reminders with [reminders].
   Future<void> apply(List<PlannedReminder> reminders);
+
+  /// One notification when the running fast reaches its goal at [at]; null removes it.
+  /// Kept apart from [apply], which never touches it.
+  Future<void> scheduleFastGoal(DateTime? at, {String body = ''});
 }
+
+/// Notification id of the fasting goal (outside the ranges used by [PlannedReminder]).
+const fastGoalNotificationId = 1999999999;
 
 /// Used in tests and on platforms without notifications.
 class NoopReminderScheduler implements ReminderScheduler {
@@ -24,6 +31,12 @@ class NoopReminderScheduler implements ReminderScheduler {
 
   @override
   Future<void> apply(List<PlannedReminder> reminders) async => applied.add(reminders);
+
+  /// Every call of [scheduleFastGoal], null = removed.
+  final fastGoal = <DateTime?>[];
+
+  @override
+  Future<void> scheduleFastGoal(DateTime? at, {String body = ''}) async => fastGoal.add(at);
 }
 
 class LocalReminderScheduler implements ReminderScheduler {
@@ -71,6 +84,10 @@ class LocalReminderScheduler implements ReminderScheduler {
       ReminderKind.supplement => ('supplements', 'Supplemente'),
       ReminderKind.weigh => ('weigh', 'Wiegen'),
     };
+    return _channel(id, name);
+  }
+
+  NotificationDetails _channel(String id, String name) {
     return NotificationDetails(
       android: AndroidNotificationDetails(id, name, channelDescription: 'Erinnerungen: $name'),
       windows: const WindowsNotificationDetails(),
@@ -80,7 +97,10 @@ class LocalReminderScheduler implements ReminderScheduler {
   @override
   Future<void> apply(List<PlannedReminder> reminders) async {
     await _init();
-    await _plugin.cancelAll();
+    // Everything except the fasting goal, which belongs to the running fast.
+    for (final p in await _plugin.pendingNotificationRequests()) {
+      if (p.id != fastGoalNotificationId) await _plugin.cancel(id: p.id);
+    }
     final now = tz.TZDateTime.now(tz.local);
     final windows = defaultTargetPlatform == TargetPlatform.windows;
     for (final r in reminders) {
@@ -111,6 +131,21 @@ class LocalReminderScheduler implements ReminderScheduler {
         matchDateTimeComponents: r.weekday == null ? DateTimeComponents.time : DateTimeComponents.dayOfWeekAndTime,
       );
     }
+  }
+
+  @override
+  Future<void> scheduleFastGoal(DateTime? at, {String body = ''}) async {
+    await _init();
+    await _plugin.cancel(id: fastGoalNotificationId);
+    if (at == null || !at.isAfter(DateTime.now())) return;
+    await _plugin.zonedSchedule(
+      id: fastGoalNotificationId,
+      scheduledDate: tz.TZDateTime.from(at, tz.local),
+      notificationDetails: _channel('fasting', 'Fasten'),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      title: 'Fastenziel erreicht',
+      body: body,
+    );
   }
 }
 

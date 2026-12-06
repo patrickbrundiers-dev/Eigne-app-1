@@ -2,6 +2,12 @@
 
 ## Nächste Version (in Arbeit)
 
+- Neu: Fasten-Tracker für Intervallfasten unter Essen → Fasten (auch über die Kachel „Intervallfasten“ auf
+  „Heute“). Großer Timer-Ring mit Restzeit und Zielzeit, Fastenphasen ab der letzten Mahlzeit (als grobe
+  Orientierung), Pläne 12:12 bis 36 Stunden oder eigene Dauer, Benachrichtigung, wenn das Ziel erreicht ist,
+  Statistik der letzten 30 Tage (Anzahl, Ø Dauer, längste, Anteil im Ziel) mit Balken der letzten 7 Tage, Verlauf
+  mit Bearbeiten, Löschen und Nachtragen. Beginn eines laufenden Fastens lässt sich nachträglich ändern
+
 ## 0.8.0 – Datenbank und Sicherungen verschlüsselt (2026-11-22)
 
 - Datenschutz: Auch die täglichen automatischen Sicherungen werden jetzt verschlüsselt gespeichert, mit demselben

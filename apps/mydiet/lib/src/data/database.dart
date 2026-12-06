@@ -6,6 +6,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import '../core/dashboard_layout.dart';
 import '../core/dates.dart';
 import '../core/energy.dart' show ageOn;
+import '../core/fasting.dart' show checkFastTimes, fastsOverlap, maxFastHours, minFastHours;
 import '../core/nutrition.dart';
 import '../core/food_quality.dart';
 import '../core/meal_plan.dart';
