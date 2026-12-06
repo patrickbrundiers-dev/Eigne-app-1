@@ -13,6 +13,7 @@ import 'dashboard/dashboard_page.dart';
 import 'dashboard/quick_log_sheet.dart';
 import '../ui/design/tokens.dart';
 import 'diary/diary_page.dart';
+import 'fasting/fasting_view.dart' show syncFastGoalNotification;
 import 'foods/food_hub_page.dart';
 import 'profile/profile_page.dart';
 import '../data/health_sync.dart';
@@ -106,7 +107,11 @@ class HomeShellState extends State<HomeShell> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_reminders == null) unawaited(autoImportHealth(context.db));
+    if (_reminders == null) {
+      unawaited(autoImportHealth(context.db));
+      // A fast that was already running before an update or restore gets its goal notification.
+      unawaited(syncFastGoalNotification(context.db));
+    }
     _reminders ??= startReminderSync(context.db);
     _widget ??= startHomeWidgetSync(context.db, onAddFood: () => mounted ? addNow() : null);
   }

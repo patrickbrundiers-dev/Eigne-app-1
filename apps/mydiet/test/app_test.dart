@@ -533,6 +533,19 @@ void main() {
     });
   }
 
+  testWidgets('Fasten: laufendes Fasten bekommt beim Start die Benachrichtigung', (tester) async {
+    final sched = NoopReminderScheduler();
+    reminderScheduler = sched;
+    addTearDown(() => reminderScheduler = NoopReminderScheduler());
+    final db = (await tester.runAsync(() => openDb(withProfile: true)))!;
+    final start = DateTime.now().subtract(const Duration(hours: 3));
+    await tester.runAsync(() => db.startFast(targetHours: 16, at: start));
+    await pumpApp(tester, db);
+    expect(sched.fastGoal, isNotEmpty);
+    expect(sched.fastGoal.last, start.add(const Duration(hours: 16)));
+    await closeDb(tester, db);
+  });
+
   testWidgets('Fasten-Kachel öffnet die Fasten-Seite', (tester) async {
     final db = (await tester.runAsync(() => openDb(withProfile: true)))!;
     await tester.runAsync(() async {
