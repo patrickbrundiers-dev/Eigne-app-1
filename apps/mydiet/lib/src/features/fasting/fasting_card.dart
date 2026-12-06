@@ -7,8 +7,9 @@ import '../../core/fasting.dart';
 import '../../data/database.dart';
 import '../../ui/format.dart';
 import '../../ui/widgets.dart';
+import 'fasting_view.dart';
 
-/// Intermittent fasting: timer, start/stop, protocol and recent fasts.
+/// Dashboard tile: timer, start/stop and plan. Tap opens the fasting page.
 class FastingCard extends StatefulWidget {
   const FastingCard({super.key});
 
@@ -40,13 +41,18 @@ class _FastingCardState extends State<FastingCard> {
     return SectionCard(
       title: 'Intervallfasten',
       icon: Icons.timer_outlined,
+      onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const FastingPage())),
       child: StreamBuilder<List<Object?>>(
-        stream: combineLatest([db.watchFasting(limit: 14), db.watchSetting('fastingProtocol')]),
+        stream: combineLatest([
+          db.watchFasting(limit: 14),
+          db.watchSetting(fastingProtocolKey),
+          db.watchSetting(fastingCustomHoursKey),
+        ]),
         builder: (context, snap) {
           final v = snap.data;
           if (v == null) return const SizedBox(height: 60);
           final sessions = v[0] as List<FastingSession>;
-          final protocol = protocolById(v[1] as String?);
+          final protocol = protocolFromSettings(v[1] as String?, v[2] as String?);
           final open = sessions.where((s) => s.endAt == null).firstOrNull;
           final avg = averageFastHours([for (final s in sessions) (start: s.startAt, end: s.endAt)]);
           if (open == null) {
@@ -64,7 +70,7 @@ class _FastingCardState extends State<FastingCard> {
                     PopupMenuButton<String>(
                       tooltip: 'Fastenplan',
                       icon: const Icon(Icons.tune),
-                      onSelected: (id) => db.setSetting('fastingProtocol', id),
+                      onSelected: (id) => db.setSetting(fastingProtocolKey, id),
                       itemBuilder: (_) => [
                         for (final p in fastingProtocols)
                           CheckedPopupMenuItem(value: p.id, checked: p.id == protocol.id, child: Text(p.label)),
@@ -82,14 +88,14 @@ class _FastingCardState extends State<FastingCard> {
                   children: [
                     Expanded(
                       child: FilledButton.icon(
-                        onPressed: () => _start(context, protocol, DateTime.now()),
+                        onPressed: () => startFasting(context, protocol, DateTime.now()),
                         icon: const Icon(Icons.play_arrow),
                         label: const Text('Jetzt starten'),
                       ),
                     ),
                     const SizedBox(width: 8),
                     OutlinedButton(
-                      onPressed: () => _startEarlier(context, protocol),
+                      onPressed: () => startFastingEarlier(context, protocol),
                       child: const Text('Früher begonnen'),
                     ),
                   ],
@@ -117,10 +123,11 @@ class _FastingCardState extends State<FastingCard> {
                               : 'noch ${formatHm(st.remaining)} · Ende ${timeOfDay(st.endsAt.hour * 60 + st.endsAt.minute)}',
                           style: t.textTheme.bodySmall,
                         ),
+                        Text('Phase: ${st.phase.title}', style: t.textTheme.bodySmall),
                       ],
                     ),
                   ),
-                  FilledButton.tonal(onPressed: () => _end(context), child: const Text('Beenden')),
+                  FilledButton.tonal(onPressed: () => endFasting(context), child: const Text('Beenden')),
                 ],
               ),
               const SizedBox(height: 8),
@@ -133,34 +140,5 @@ class _FastingCardState extends State<FastingCard> {
         },
       ),
     );
-  }
-
-  Future<void> _start(BuildContext context, FastingProtocol p, DateTime at) async {
-    try {
-      await context.db.startFast(targetHours: p.fastHours, at: at);
-    } catch (e) {
-      if (context.mounted) showMessage(context, errorText(e));
-    }
-  }
-
-  Future<void> _startEarlier(BuildContext context, FastingProtocol p) async {
-    final now = DateTime.now();
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: (now.hour + 22) % 24, minute: 0),
-      helpText: 'Letzte Mahlzeit um',
-    );
-    if (time == null || !context.mounted) return;
-    var start = DateTime(now.year, now.month, now.day, time.hour, time.minute);
-    if (start.isAfter(now)) start = DateTime(now.year, now.month, now.day - 1, time.hour, time.minute);
-    await _start(context, p, start);
-  }
-
-  Future<void> _end(BuildContext context) async {
-    try {
-      await context.db.endFast();
-    } catch (e) {
-      if (context.mounted) showMessage(context, errorText(e));
-    }
   }
 }

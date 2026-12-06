@@ -38,7 +38,8 @@ Supplemente, Sync. Diese Funktionen sind in der App nirgends als fertig dargeste
   Einträge ändern/entfernen mit Rückgängig, Woche kopieren, Tag oder Woche ins Tagebuch (ohne Doppelzählung),
   Einkaufsliste aus dem Plan; beim Füllen bleiben Rezepte mit Unverträglichkeiten oder abgelehnten Lebensmitteln
   aus dem Profil weg, bevorzugte kommen öfter vor
-- ✅ Intervallfasten (14:10 bis 36 h): Timer, Start nachträglich, Verlauf, Dashboard-Kachel
+- ✅ Intervallfasten (12:12 bis 36 h oder eigene Dauer): Timer-Ring, Fastenphasen, Statistik, Verlauf mit
+  Bearbeiten und Nachtragen, Benachrichtigung bei erreichtem Ziel, eigener Tab unter Essen und Dashboard-Kachel
 - ✅ Makro-Aufteilung nach Ernährungsweise: Vorlagen Ausgewogen, High Protein, Low Carb, Ketogen, Ausdauer;
   Kohlenhydrat-Obergrenze mit Rechenweg
 - ✅ Supplement-Verwaltung: Produkte mit Inhaltsstoffen je Portion, Herstellerempfehlung, Einnahmezeiten,

@@ -24,6 +24,7 @@ Future<void> confirmAndDeleteAll(BuildContext context, {BackupService? backups})
       removed = await b.deleteAll();
     }
     await reminderScheduler.apply(const []);
+    await reminderScheduler.scheduleFastGoal(null);
     await ErrorLog.instance?.clear();
     if (context.mounted) {
       showMessage(

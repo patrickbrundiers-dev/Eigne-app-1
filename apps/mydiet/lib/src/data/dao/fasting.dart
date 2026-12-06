@@ -27,6 +27,7 @@ extension FastingDao on AppDatabase {
     return transaction(() async {
       final open = await activeFast();
       if (open != null) return open.id;
+      await _checkNoOverlap(null, start, null);
       final id = newId();
       await into(fastingSessions)
           .insert(FastingSessionsCompanion.insert(id: Value(id), startAt: start, targetHours: targetHours));
@@ -45,4 +46,54 @@ extension FastingDao on AppDatabase {
   }
 
   Future<void> deleteFast(String id) => _tombstone(fastingSessions, id);
+
+  Future<List<FastingSession>> _liveFasts() => (select(fastingSessions)..where((f) => f.deletedAt.isNull())).get();
+
+  void _checkFast({required DateTime start, DateTime? end, required double targetHours}) {
+    if (!(targetHours >= minFastHours && targetHours <= maxFastHours)) {
+      throw ArgumentError('Fastenziel ${minFastHours.round()} bis ${maxFastHours.round()} Stunden.');
+    }
+    final error = checkFastTimes(start: start, end: end, now: DateTime.now());
+    if (error != null) throw ArgumentError(error);
+  }
+
+  Future<void> _checkNoOverlap(String? exceptId, DateTime start, DateTime? end) async {
+    final now = DateTime.now();
+    for (final f in await _liveFasts()) {
+      if (f.id == exceptId) continue;
+      if (end == null && f.endAt == null) throw ArgumentError('Es läuft schon eine Fastenzeit.');
+      if (fastsOverlap(start, end, f.startAt, f.endAt, now)) {
+        throw ArgumentError('Überschneidet sich mit einer anderen Fastenzeit.');
+      }
+    }
+  }
+
+  /// Adds a finished fast afterwards ("nachtragen").
+  Future<String> addFast({required DateTime start, required DateTime end, required double targetHours}) {
+    _checkFast(start: start, end: end, targetHours: targetHours);
+    return transaction(() async {
+      await _checkNoOverlap(null, start, end);
+      final id = newId();
+      await into(fastingSessions).insert(
+        FastingSessionsCompanion.insert(id: Value(id), startAt: start, endAt: Value(end), targetHours: targetHours),
+      );
+      return id;
+    });
+  }
+
+  /// Changes a fast's start, end (null = still running) and goal. Never creates overlapping fasts.
+  Future<void> updateFast(String id, {required DateTime start, DateTime? end, required double targetHours}) {
+    _checkFast(start: start, end: end, targetHours: targetHours);
+    return transaction(() async {
+      await _checkNoOverlap(id, start, end);
+      await (update(fastingSessions)..where((f) => f.id.equals(id))).write(
+        FastingSessionsCompanion(
+          startAt: Value(start),
+          endAt: Value(end),
+          targetHours: Value(targetHours),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+    });
+  }
 }
